@@ -1,5 +1,5 @@
 // Build the Signature Earth gazetteer from GeoNames open data (CC-BY 4.0).
-// Input:  data/cities5000.txt, data/countryInfo.txt, data/admin1CodesASCII.txt
+// Input:  data/cities500.txt UNION data/cities5000.txt (dedupe by GeoNames id, keep old rows), data/countryInfo.txt, data/admin1CodesASCII.txt
 // Output: data/places/<L>.json.gz (per-letter chunks, pop-desc; '#' ships as hash.json.gz — Pages won't serve '#' in a filename)
 //         data/index/names.json.gz (compact search index, pop-desc)
 //         data/index/stats.json
@@ -31,7 +31,9 @@ for (const line of readLines(path.join(DATA, 'admin1CodesASCII.txt'))) {
 
 const seen = new Set();
 const recs = [];
-for (const line of readLines(path.join(DATA, 'cities5000.txt'))) {
+// cities5000 first so old rows win on id collision; cities500 adds the new places
+for (const src of ['cities5000.txt', 'cities500.txt']) {
+for (const line of readLines(path.join(DATA, src))) {
   if (!line) continue;
   const f = line.split('\t');
   if (f.length < 19) continue;
@@ -53,6 +55,7 @@ for (const line of readLines(path.join(DATA, 'cities5000.txt'))) {
     t: f[17] || ''
   });
 }
+}
 // biggest cities first — best search matches surface first
 recs.sort((x, y) => y.p - x.p);
 
@@ -71,7 +74,7 @@ const idxDir = path.join(DATA, 'index');
 fs.mkdirSync(placesDir, { recursive: true });
 fs.mkdirSync(idxDir, { recursive: true });
 
-const stats = { total: recs.length, letters: {}, source: 'GeoNames cities5000 + countryInfo (CC-BY 4.0)', built: new Date().toISOString().slice(0, 10) };
+const stats = { total: recs.length, letters: {}, source: 'GeoNames cities500 + cities5000 + countryInfo (CC-BY 4.0)', built: new Date().toISOString().slice(0, 10) };
 for (const L of Object.keys(buckets).sort()) {
   const arr = buckets[L];
   stats.letters[L] = arr.length;
